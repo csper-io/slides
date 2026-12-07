@@ -1,12 +1,14 @@
 ---
-title: Strict CSP (strict-dynamic) vs allowlist
+title: Strict CSP vs allowlist
 layout: center
 class: text-center
+transition: fade
+theme: apple-basic
 ---
 
-# Strict CSP (strict-dynamic) 
+# Strict CSP
 # vs 
-# allowlist
+# Allowlist
 
 ---
 title: History
@@ -39,7 +41,7 @@ hide: true
 <div v-click="2">
 
 ```yaml
-script-src:
+script-src
     'self'
     https://cdn.com
     https://api.weather.com
@@ -50,7 +52,7 @@ script-src:
 <div v-click="3">
 
 ```yaml
-script-src:
+script-src
     'nonce-random123'
     'sha256-abc123'
 ```    
@@ -60,7 +62,7 @@ script-src:
 <div v-click="5">
 
 ```yaml
-script-src:
+script-src
     'nonce-random123'
     'strict-dynamic'
 ```    
@@ -74,6 +76,68 @@ script-src:
 [1] https://dl.acm.org/doi/pdf/10.1145/2976749.2978363
 </div>
 
+---
+title: Goals
+---
+
+# Goals
+
+* If you will be setting up CSP in the future, I hope to convince you to use Strict CSP
+* If you already have CSP, I hope this provides enough information to make an informed decision on if you should switch over
+* If you're just curious, I hope it's an enjoyable presentation and you learn something new!
+
+---
+title: Content-Security-Policy
+clicks: 2
+---
+
+# Content Security Policy
+
+<div class="flex items-center justify-center mt-8">
+
+<div v-show="$clicks === 0">
+
+```mermaid {scale: 1.2}
+%%{init: {'sequence': {'actorMargin': 280, 'messageAlign': 'left'}}}%%
+sequenceDiagram
+    participant S as 🖥️ Server (acme.com)
+    participant B as 💻 Browser
+    B->>S: GET / HTTP/1.1
+```
+
+</div>
+
+<div v-show="$clicks === 1">
+
+```mermaid {scale: 1.2}
+%%{init: {'sequence': {'actorMargin': 280, 'messageAlign': 'left'}}}%%
+sequenceDiagram
+    participant S as 🖥️ Server (acme.com)
+    participant B as 💻 Browser
+    B->>S: GET / HTTP/1.1
+    S->>B: HTTP/1.1 200 OK<br/>Content-Security-Policy: ...<br/><html>...</html>
+```
+
+</div>
+
+<div v-show="$clicks >= 2">
+
+```mermaid {scale: 1.2}
+%%{init: {'sequence': {'actorMargin': 280, 'messageAlign': 'left'}}}%%
+sequenceDiagram
+    participant S as 🖥️ Server (acme.com)
+    participant B as 💻 Browser
+    B->>S: GET / HTTP/1.1
+    S->>B: HTTP/1.1 200 OK<br/>Content-Security-Policy: ...<br/><html>...</html>
+    Note over B: Renders HTML & applies CSP
+```
+
+</div>
+
+</div>
+
+
+
 
 ---
 title: Allowlist Background
@@ -81,31 +145,31 @@ title: Allowlist Background
 
 # Allowlist
 
-### Content-Security-Policy
+## Content-Security-Policy
 
 ```yaml
-script-src:
+script-src
     'self'
     https://cdn.com
-    https://api.weather.com
+    https://api.weather.com/libs/client.min.js
 ```    
 
 <div class="h-4"></div>
 
-### Browser Result
+## Browser Result
 
 | Script | Result |
 | --- | --- |
-| <span v-click>`/script.js`</span> | <span v-click>✅</span> |
-| <span v-click>`https://cdn.com/script.js`</span> | <span v-click>✅</span> |
-| <span v-click>`https://evil.com/evil.js`</span> | <span v-click>❌</span> |
+| <span v-click>`<script src='/script.js' />`</span> | <span v-click>✅</span> |
+| <span v-click>`<script src='https://cdn.com/script.js' />`</span> | <span v-click>✅</span> |
+| <span v-click>`<srcipt src='https://evil.com/evil.js' />`</span> | <span v-click>❌</span> |
 | <span v-click> `<script>doThing()</script>` </span> | <span v-click> ❌</span> |
 
 ---
 title: Allowlist Issues Outline
 layout: two-cols-header
 ---
-
+ 
 # Allowlist Issues
 
 ::left::
@@ -130,52 +194,59 @@ layout: two-cols-header
 * Two sources of truth
 
 ---
-title: Bypass Scenario
+title: CSP Bypass Scenario
 ---
 
 # Bypass Scenario
 
-* An attacker has found an XSS in your web app
-    * Reflected 
-    `https://myapp.com?errorMsg=<script>alert(1)</script>`
-* But, they are currently blocked by CSP!
-* Ideally they would be able to load `<script src="//evil.com/evil.js"></script>` 
-* So they need to find a way around CSP to execute their exploit script
-    * Account Takeover
-    * Exfil data
-    * Perform Actions (crypto transfer)
-    * Persistence 
+
+<div class="justify-center">
+
+```mermaid {scale: 0.78}
+%%{init: {'sequence': {'actorMargin': 110, 'messageAlign': 'left'}}}%%
+sequenceDiagram
+    participant A as 😈 Attacker
+    participant S as 🖥️ Server (acme.com)
+    participant B as 💻 Browser
+    A->>S: POST /comment<br/><script>doEvil()</script>
+    B->>S: GET / HTTP/1.1<br/>Host: acme.com
+    S->>B: HTTP/1.1 200 OK<br/>Content-Security-Policy: ...<br/>HTML + <script>doEvil()</script>
+    Note over B: Renders HTML & applies CSP
+```
+
+</div>
+
+* They need to bypass the CSP to execute their evil javascript
 
 
 
 ---
-title: Allowlist Issues - Lax Origin Bypass
+title: Allowlist Issues -  Lax Origin Bypass
 ---
 
 # Allowlist Issues: Lax Origin Bypass
 
-### Policy
+## Policy
 
 ```yaml
-script-src:
+script-src
     'self'
     https://cdn.com
-    https://api.weather.com
+    https://api.weather.com/libs/client.min.js
 ```    
 
-### Description
+
+## Description
 * Allowing a CDN allows an attacker to load any script on that CDN
 * Some libraries have 'side-effects' when loaded that lead to arbitrary execution
 
-<div v-click>
 
-### Example
+## Example [1]
 ```html
 <ng-app ng-csp ng-click=$event.view.alert(1337)>
-<script src=//cdn.com/angularjs/1.0.8/angular.js></script> [1]
+<script src=//cdn.com/angularjs/1.0.8/angular.js></script>
 ```
 
-</div>
 
 <div class="absolute bottom-4 left-8 text-sm">
 [1] https://github.com/cure53/XSSChallengeWiki/wiki/H5SC-Minichallenge-3:-%22Sh*t,-it's-CSP!%22
@@ -183,14 +254,14 @@ script-src:
 
 
 ---
-title: Allowlist Issues - Content Hosting
+title: Allowlist Issues -  Content Hosting
 ---
 
 # Allowlist Issues: Content Hosting
 
-### CDN Upload
+## CDN Upload
 * Some CDNs will host arbitrary content, so just upload evil.js
-   * jsDelivr will host any github repo
+   * e.g. jsDelivr will host any github repo
 
 ```html
 <script src=//cdn.com/github/evil/evil.js></script>
@@ -198,10 +269,10 @@ title: Allowlist Issues - Content Hosting
 
 <div v-click>
 
-### Self Upload
+## User Content Upload
+
 * Some services allow uploaded content (profile pictures, attachments, etc)
-    * There's some restrictions depending on content-type
-* 'self' is usually allowed, so any content on same origin
+    * Usually some restrictions depending on content-type
 
 ```html
 <script src=/user-uploads/my-profile-pic.png.js></script>
@@ -210,70 +281,71 @@ title: Allowlist Issues - Content Hosting
 </div>
 
 ---
-title: Allowlist Issues - JSONP
+title: Allowlist Issues -  JSONP
 ---
 
 # Allowlist Issues: JSONP
 
-* JSONP allows you to reflect content, creating arbitrary scripts
+* JSONP allows you to reflect content, creating arbitrary scripts on the origin
 
-Normal usage:
+## Normal usage:
 
 ```
 https://api.weather.com/get_data.php?jsonp=process_data
+```
 
+```javascript
 process_data({"weather_data": [1,2,3]})
 ```
 
-<div v-click>
+<br/>
 
-Attacker Usage:
+## Attacker Usage
 
 ```
 https://api.weather.com/get_data.php?jsonp=alert(1);process_data
+```
 
+```javascript
 alert(1);process_data({"weather_data": [1,2,3]})
 ```
 
-</div>
 
 ---
-title: Allowlist Issues - Redirects
+title: Allowlist Issues -  Redirects
 ---
 
 # Allowlist Issues: Redirects
 
 ```yaml
-script-src:
+script-src
     https://cdn.com/jquery.js
     https://api.weather.com
 ```    
 
-* Redirects only check host rules, due to privacy leaking concerns
+* Redirects only check host (not path) rules, due to privacy leaking concerns
+    * You could potentially use to leak if someone is logged into another service
 
-<div v-click>
+## Attacker Usage
 
-Attacker Usage
+* Attacker finds an open redirect on an allowed sources, uses that to bypass any other path restriction
 
 ```
 https://api.weather.com/?redirect=https://cdn.com/old_vulnerable_angular.js
 ```
-
-</div>
-
 
 <div class="absolute bottom-4 left-8 text-sm">
 https://www.w3.org/TR/CSP3/#source-list-paths-and-redirects
 </div>
 
 ---
-title: Allowlist Issues - RPO
+title: Allowlist Issues -  RPO
 ---
 
 # Allowlist Issues: Relative Path Overwrite
 
 ```yaml
-script-src:
+script-src
     https://cdn.com/scripts/react/
     https://api.weather.com
 ```    
@@ -281,7 +353,8 @@ script-src:
 * Parser differential attack
 * Depends on browser/server
 
-<div v-click>
+
+## Attacker Usage
 
 ```html
 <script src="https://cdn.com/scripts/react/..%2fangular%2fangular-old-vuln.js"></script>
@@ -290,21 +363,32 @@ script-src:
 * Browser reads `..%2fangular%2fangular-old-vuln.js` as a single file
 * Server reads `../angular/angular-old-vuln.js`
 
-</div>
 
 ---
-title: Allowlist Issues - Dynamic Loaders
+title: Allowlist Issues -  Dynamic Loaders
 ---
 
-# Allowlist Issues - Dynamic Loads
+# Allowlist Issues: Dynamic Loads
 
-* Scripts such as Google Tag Manager will sometimes load other remote scripts
+* Scripts such as Google Tag Manager will load other remote scripts
     * https://www.googletagmanager.com/gtm.js
-        * https://another-domain.com/abc.js
-        * https://yet-another-domain.com/abc.js
+        * https://another-domain.com/tracking.js
+        * https://yet-another-domain.com/pixel_12_05_2026.js
+            * https://abc123-another-domain.com/track2.js
 
 * Some marketing scripts will also load arbitrary scripts from their own unique hosts. 
 * Each host/path needs to be allowed
+
+---
+title: Allowlist Issues -  Maintance
+---
+
+# Allowlist Issues: Maintenance
+
+* It's too easy to add a new `<script>` and forget to add it to CSP
+* Nothing that indicates that the script is allowed by CSP
+* CSP is also sometimes pinned on a load balancer or security proxy, missing context
+* Something breaks in prod, people will quickly add `https:` or `*` or `unsafe-inline`
 
 ---
 title: Allowlist Issues
@@ -312,7 +396,7 @@ class: text-center
 layout: center
 ---
 
-# Whitelisting on Origins is too brittle
+# Allowlist of origins is brittle
 
 ---
 title: Strict CSP
@@ -324,11 +408,11 @@ layoutClass: gap-x-8
 
 ::left::
 
-### Content-Security-Policy:
+## Content-Security-Policy:
 
-```yaml {all|2|3|4|5|6|all}
+```yaml {all|2|3|4|5|6|7|all}
   script-src 
-    'sha256-abc123' 'nonce-random123' 
+    'nonce-random123' 'sha256-abc123' 
     'strict-dynamic' 
     https: 'unsafe-inline';
   object-src 'none';
@@ -339,18 +423,40 @@ layoutClass: gap-x-8
 ::right::
 
 <ul class="mt-8">
-  <li v-click="1">
-    Hashes/Nonces instead of origins to bootstrap trust
-  </li>
+  <li v-click="1">Nonces/Hashes to bootstrap trust</li>
   <li v-click="2">'strict-dynamic' for fourth party resources</li>
   <li v-click="3">Backwards compatibility (CSPv3 2018)</li>
   <li v-click="4">object-src legacy plugin attacks</li>
-  <li v-click="5">base-uri base offset attacks</li>
+  <li v-click="5">base-uri base tag hijacking</li>
+  <li v-click="6">report-uri for observability</li>
 </ul>
 
 
 <div class="absolute bottom-4 left-8 text-sm">
-[1] https://dl.acm.org/doi/pdf/10.1145/2976749.2978363
+https://dl.acm.org/doi/pdf/10.1145/2976749.2978363
+</div>
+
+---
+title: Nonces Diagram
+---
+
+# CSP Nonces
+
+<div class="justify-center">
+
+```mermaid {scale: 0.78}
+%%{init: {'sequence': {'actorMargin': 110, 'messageAlign': 'left'}}}%%
+sequenceDiagram
+    participant A as 😈 Attacker
+    participant S as 🖥️ Server (acme.com)
+    participant B as 💻 Browser
+    A->>S: POST /comment<br/><script>doEvil()</script>
+    B->>S: GET / HTTP/1.1<br/>Host: acme.com
+    Note over S: Generate random nonce: abc123
+    S->>B: HTTP/1.1 200 OK<br/>Content-Security-Policy: script-src 'nonce-abc123'<br/><script nonce="abc123">app()</script><br/><script>doEvil()</script>
+    Note over B: app() allowed ✅<br/>doEvil() blocked ❌ (no nonce)
+```
+
 </div>
 
 ---
@@ -359,14 +465,14 @@ title: CSP Nonces
 
 # CSP Nonces
 
-### Policy
+## Policy
 
 ```yaml
-script-src:
+script-src
     'nonce-abc123'
 ```
 
-### HTML
+## HTML
 
 ```html
 <script nonce="abc123" src='https://cdn.com/jquery.js'></script>
@@ -384,20 +490,24 @@ title: CSP Hashes
 
 # CSP Hashes
 
-### Policy
+## Content-Security-Policy
 
 ```yaml
-script-src: 
-    'sha256-abc123'
+script-src:
+    'sha256-dwslK8pasPR/cJoYG9rDIA3TDRETKmlYr1+Pt1xGmLQ='
 ```
 
-### HTML
+## HTML
 ```html
-<script>doTheThing()</script> <!-- sha256-abc123 -->
+<script>doTheThing()</script> <!-- 'sha256-dwslK8pasPR/cJoYG9rDIA3TDRETKmlYr1+Pt1xGmLQ=' -->
 ```
 
 * If you can't do nonces, you can use hashes (SPAs/static content)
 * Hash the raw string contents and include it in the policy
+* Exact hash in javascript developer console
+* `echo -n 'your-inline-code-here' | openssl dgst -sha256 -binary | openssl base64`
+* Online tools: https://csper.io/hasher
+* You can also hash event handlers (onclick) with 'unsafe-hashes'
 
 ---
 title: Dynamic Loading - Nonce Propagation
@@ -405,11 +515,11 @@ title: Dynamic Loading - Nonce Propagation
 
 # Dynamic Loading
 
-### Nonce Propagation
+## Nonce Propagation
 
 * What about Google Tag Manager?
 
-`Tag Manager will then propagate the nonce to any scripts that it adds to the page.`
+`"Tag Manager will then propagate the nonce to any scripts that it adds to the page."` _Google Docs_ [1]
 
 ```js
 function loadScript(src) {
@@ -427,7 +537,7 @@ function loadScript(src) {
 ```
 
 <div class="absolute bottom-4 left-8 text-sm">
-https://developers.google.com/tag-platform/security/guides/csp
+[1] https://developers.google.com/tag-platform/security/guides/csp
 </div>
 
 ---
@@ -436,13 +546,14 @@ title: Dynamic Loading - 'strict-dynamic'
 
 # 'strict-dynamic'
 
-<div class="grid grid-cols-2 gap-4 items-center">
+<div class="grid grid-cols-2 gap-4 items-center mb-0 pb-0" >
 <div>
 
 * What about hashes / external scripts without nonce propagation?
-    * (Monkey-patch createElement...)
+    * (Monkey-patch `createElement`...)
 * 'strict-dynamic' propagates trust through the scripts it loads
-
+    * `document.createElement`, not `document.write` nor `innerHTML`
+    
 </div>
 <div class="flex justify-center">
 
@@ -456,15 +567,72 @@ flowchart LR
 </div>
 </div>
 
-<div v-click class="mt-2">
+<div v-click class="-mt-4">
 
 | Allowed | Script | Reason |
 | --- | --- | --- |
 | ✅ | `<script nonce='abc123' src='//vendor/tag.js'>` | nonce |
-| ✅ | `tag.js -> createElement('https://vendor2/vendor1.js')` | strict-dynamic |
+| ✅ | `tag.js -> createElement('https://tracking2/vendor1.js')` | strict-dynamic |
 | ❌ | `<script src='/evil.js'>` | Blocked |
 
 </div>
+
+
+---
+title: "strict-dynamic hashes"
+---
+
+# 'strict-dynamic' + hash sources
+
+## Content-Security-Policy
+
+```yaml
+script-src
+    'sha256-QHqBD7EeGHWdJVb4mP0Ok/cZHMQWrnUR9eZOs02axME='
+    'strict-dynamic'
+```
+
+## HTML (Inline Script Loader)
+
+```html
+<script>
+  const scripts = [
+    '/static/app.js', 'https://cdn.com/vendor.js', 'https://analytics.com/tag.js',
+  ];
+
+  for (const src of scripts) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = false; // preserve execution order
+    document.head.appendChild(s);
+  }
+</script> <!-- 'sha256-QHqBD7EeGHWdJVb4mP0Ok/cZHMQWrnUR9eZOs02axME=' -->
+```
+
+* Great for static sites / SPAs where you can't generate per-request nonces
+* Hash only the inline loader, `'strict-dynamic'` propagates trust to every script it loads
+
+---
+title: Strict CSP Backwards Compatibility
+---
+
+# Strict CSP Backwards Compatibility
+
+## Content-Security-Policy
+```yaml {all|3|4|all}
+  script-src 
+    'nonce-abc123' 'unsafe-inline' 
+    'strict-dynamic' https:;
+  object-src 'none';
+  base-uri 'none';
+  report-uri /csp
+```
+
+* Hashes and Nonces (CSPv2) disable 'unsafe-inline' (CSPv1)
+* 'strict-dynamic' (CSPv3) disables source allowlists (including: self, *, https:) (CSPv1)
+* All modern browsers support strict-dynamic/nonces/hashes (CSPv3 2018)
+    * If you don't want garbage report-uri reports, you can include the backwards compatibility 
+
 
 ---
 title: Strict CSP Issues
@@ -472,42 +640,22 @@ title: Strict CSP Issues
 
 # Strict CSP Issues
 
-* Requires more upfront work
-* 'strict-dynamic' requires using document.createElement, not legacy document.write / innerHTML
+* 'strict-dynamic' requires using `document.createElement`, not legacy `document.write` / `innerHTML`
 * Dynamic loader exploitation [1]
-    * loadScript("http://cdn.com/script?v=" + window.location.search.version)
-    * page?version=../../evil.js
+    * `loadScript("http://cdn.com/script?v=" + window.location.search.version)`
+    * `page?version=../../evil.js`
 * DOM XSS possible, for example if the page already includes bootstrap 3 (via jQuery)
     * `<div data-toggle="tooltip" title="<script>evil()</script>">`
-* May introduce some operational difficulties 
-    * SPA sub resource loading
-    * CDNs with any dynamic inline data
+* 'strict-dynamic' does not propagate to other resources (img-src)
 
 <div class="absolute bottom-4 left-8 text-sm">
 https://www.slcyber.io/research/a-jpeg-a-race-and-a-ghost-breaking-discourses-image-pipeline
 </div>
 
----
-title: Strict CSP
----
-
-# Strict CSP Backwards Compatibility
-
-```yaml
-Content-Security-Policy:
-  script-src 'nonce-abc123' 'strict-dynamic' https: 'unsafe-inline';
-  object-src 'none';
-  base-uri 'none';
-  report-uri /csp
-```
-
-* Hashes and Nonces disable 'unsafe-inline'
-* 'strict-dynamic' disables source allowlists (including: self, *, https:)
-* All modern browsers support strict-dynamic/nonces/hashes
-    * If you don't want garbage report-uri reports, you can include the backwards compatibility 
 
 ---
 title: Both
+hide: true
 ---
 
 # Why not both?
@@ -520,7 +668,7 @@ Content-Security-Policy:
 ```
 
 * When multiple policies are specified (through separate headers or comma), checks must pass all policies
-* So javascript will only be executed if it both has a nonce/strict-dynamic, and is either from self or cdn.com/script.js.
+* So javascript will only be executed if it both has a nonce/strict-dynamic, and is either from self or cdn&#46;com/script.js.
 
 
 ---
@@ -532,12 +680,17 @@ title: Conclusion
 <v-clicks>
 
 * **Allowlists are brittle** — CDNs, JSONP, redirects, and dynamic loaders make them hard to secure and maintain
-* **Use Strict CSP (`'strict-dynamic'`) where possible**
+* **Use Strict CSP where possible**
   * Server-rendered apps → **Nonces** + `'strict-dynamic'`
   * Static apps / SPAs → **Hashes** + `'strict-dynamic'` (or edge-injected nonces)
-* **Defense in depth** — Pair Strict CSP with a second allowlist policy if you can manage the maintenance
-* **Test your policy** — [Google CSP Evaluator](https://csp-evaluator.withgoogle.com/)
+* Questions/Comments/Concerns? stuart@csper.io
 
 </v-clicks>
-    * Less bypasses, less continued maintenance
-* stuart@csper.io with questions, comments, concerns! 
+
+<div v-click class="mt-16 flex items-center justify-center gap-5 p-5 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-100/60 dark:bg-gray-800/60">
+  <img src="https://assets.csper.io/csper.webp" alt="Csper.io" class="h-16 w-auto" />
+  <div class="text-left">
+    <div class="text-xl font-bold">CSP Tools & Reporting: <span class="text-[#0d6efd]">csper.io</span></div>
+    <div class="text-sm opacity-75">Monitoring, report analysis, and setup tools</div>
+  </div>
+</div>
