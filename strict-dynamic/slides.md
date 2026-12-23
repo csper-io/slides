@@ -1,14 +1,79 @@
 ---
 title: Strict CSP vs allowlist
-layout: center
-class: text-center
 transition: fade
 theme: apple-basic
 ---
 
-# Strict CSP
-# vs 
-# Allowlist
+<div class="h-full flex flex-col justify-center">
+
+<h1 class="text-center !text-5xl font-extrabold tracking-tight !mb-8">
+  Content Security Policy
+</h1>
+
+<div class="grid grid-cols-[1fr_auto_1fr] items-stretch gap-5 thumbnail-csp">
+
+<div class="flex flex-col items-center">
+<div class="w-full flex-1 flex">
+
+```csp
+script-src
+  'self' 'https://cdn.com'
+  'https://api.weather.com/client.js';
+object-src 'none';
+base-uri 'none';
+```
+
+</div>
+<div class="mt-4 text-3xl font-bold text-gray-700 dark:text-gray-200">Allowlist</div>
+</div>
+
+<div class="flex items-center justify-center pb-12">
+  <span class="w-14 h-14 flex items-center justify-center rounded-full border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-2xl font-black tracking-wider">
+    VS
+  </span>
+</div>
+
+<div class="flex flex-col items-center">
+<div class="w-full flex-1 flex">
+
+```csp
+script-src
+  'nonce-random123' 'sha256-abc123'
+  'strict-dynamic'
+  https: 'unsafe-inline';
+object-src 'none';
+base-uri 'none';
+```
+
+</div>
+<div class="mt-4 text-3xl font-bold text-gray-700 dark:text-gray-200">Strict CSP ✅</div>
+</div>
+
+</div>
+
+</div>
+
+<img
+  src="./image.png"
+  alt="Presenter"
+  class="absolute bottom-5 right-6 w-36 h-36 rounded-full object-cover shadow-lg border-2 border-white dark:border-gray-700"
+/>
+
+<style>
+.thumbnail-csp :deep(.slidev-code-wrapper) {
+  width: 100%;
+  display: flex;
+}
+.thumbnail-csp :deep(pre.shiki) {
+  width: 100%;
+  font-size: 1.05rem !important;
+  line-height: 1.65 !important;
+  padding: 1.15rem 1.25rem !important;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(128, 128, 128, 0.2);
+}
+</style>
+
 
 ---
 title: History
@@ -40,7 +105,7 @@ hide: true
 
 <div v-click="2">
 
-```yaml
+```csp
 script-src
     'self'
     https://cdn.com
@@ -51,7 +116,7 @@ script-src
 
 <div v-click="3">
 
-```yaml
+```csp
 script-src
     'nonce-random123'
     'sha256-abc123'
@@ -61,7 +126,7 @@ script-src
 
 <div v-click="5">
 
-```yaml
+```csp
 script-src
     'nonce-random123'
     'strict-dynamic'
@@ -147,7 +212,7 @@ title: Allowlist Background
 
 ## Content-Security-Policy
 
-```yaml
+```csp
 script-src
     'self'
     https://cdn.com
@@ -228,7 +293,7 @@ title: Allowlist Issues -  Lax Origin Bypass
 
 ## Policy
 
-```yaml
+```csp
 script-src
     'self'
     https://cdn.com
@@ -317,7 +382,7 @@ title: Allowlist Issues -  Redirects
 
 # Allowlist Issues: Redirects
 
-```yaml
+```csp
 script-src
     https://cdn.com/jquery.js
     https://api.weather.com
@@ -344,7 +409,7 @@ title: Allowlist Issues -  RPO
 
 # Allowlist Issues: Relative Path Overwrite
 
-```yaml
+```csp
 script-src
     https://cdn.com/scripts/react/
     https://api.weather.com
@@ -410,7 +475,7 @@ layoutClass: gap-x-8
 
 ## Content-Security-Policy:
 
-```yaml {all|2|3|4|5|6|7|all}
+```csp {all|2|3|4|5|6|7|all}
   script-src 
     'nonce-random123' 'sha256-abc123' 
     'strict-dynamic' 
@@ -467,7 +532,7 @@ title: CSP Nonces
 
 ## Policy
 
-```yaml
+```csp
 script-src
     'nonce-abc123'
 ```
@@ -492,7 +557,7 @@ title: CSP Hashes
 
 ## Content-Security-Policy
 
-```yaml
+```csp
 script-src:
     'sha256-dwslK8pasPR/cJoYG9rDIA3TDRETKmlYr1+Pt1xGmLQ='
 ```
@@ -586,7 +651,7 @@ title: "strict-dynamic hashes"
 
 ## Content-Security-Policy
 
-```yaml
+```csp
 script-src
     'sha256-QHqBD7EeGHWdJVb4mP0Ok/cZHMQWrnUR9eZOs02axME='
     'strict-dynamic'
@@ -619,7 +684,7 @@ title: Strict CSP Backwards Compatibility
 # Strict CSP Backwards Compatibility
 
 ## Content-Security-Policy
-```yaml {all|3|4|all}
+```csp {all|3|4|all}
   script-src 
     'nonce-abc123' 'unsafe-inline' 
     'strict-dynamic' https:;
@@ -660,7 +725,7 @@ hide: true
 
 # Why not both?
 
-```yaml
+```csp
 Content-Security-Policy:
   script-src 'nonce-abc123' 'strict-dynamic' https: 'unsafe-inline';
 Content-Security-Policy:
